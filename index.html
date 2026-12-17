@@ -1,0 +1,228 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROADWALL - Wojna Krajów</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf3ff;font-family:Arial,sans-serif}
+header{background:#151f32;padding:18px;text-align:center;border-bottom:1px solid #30415d}
+h1{font-size:23px;margin:0}
+main{padding:14px;max-width:850px;margin:auto}
+.panel{background:#151f32;border:1px solid #30415d;border-radius:14px;padding:15px;margin-bottom:13px}
+h2{font-size:17px;margin-top:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#263750;padding:12px;border-radius:10px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:11px;color:#aabbd2}
+input,select,button{width:100%;padding:13px;margin:5px 0;border-radius:9px;border:1px solid #40516b;background:#0d192b;color:white;font-size:15px}
+button{background:#245d91;font-weight:bold}
+button:active{opacity:.7}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.log{font-size:13px;max-height:230px;overflow:auto}
+.entry{padding:9px;background:#0d192b;margin:6px 0;border-radius:7px;border-left:3px solid #e8bb59}
+.flag{font-size:35px}
+small{color:#aabbd2}
+</style>
+</head>
+<body>
+<header>
+<h1>🌍 ROADWALL</h1>
+<small>WOJNA KRAJÓW • GLOBALNA STRATEGIA</small>
+</header>
+<main>
+<section class="panel">
+<h2>🏳️ Frakcje</h2>
+<div class="buttons">
+<div>🇷🇺 <b>ROSJA</b><br><small>ChatGPT</small></div>
+<div>🇸🇪 🇵🇱 <b>SZWECJA + POLSKA</b><br><small>TY</small></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>📊 Twoje państwo</h2>
+<div class="stats">
+<div class="stat"><b id="turn">1</b><span>TURA</span></div>
+<div class="stat"><b id="money">500</b><span>BUDŻET</span></div>
+<div class="stat"><b id="influence">10</b><span>WPŁYWY</span></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>🌐 Wszystkie państwa świata</h2>
+<input id="search" placeholder="🔎 Szukaj państwa...">
+<select id="country"></select>
+<p id="info"><small>Wybierz państwo.</small></p>
+<div class="buttons">
+<button onclick="ally()">🤝 Sojusz</button>
+<button onclick="trade()">📦 Handel</button>
+<button onclick="influence()">⭐ Wpływy</button>
+<button onclick="eventGame()">🎲 Wydarzenie</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>🏦 Gospodarka</h2>
+<div class="buttons">
+<button onclick="develop()">🏗️ Rozwój (100)</button>
+<button onclick="endTurn()">⏭️ Koniec tury</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>📰 Dziennik wydarzeń</h2>
+<div class="log" id="log"></div>
+<button onclick="resetGame()" style="background:#743b45">↻ Nowa gra</button>
+</section>
+</main>
+
+<script>
+const countries = [
+"Afganistan","Albania","Algieria","Andora","Angola","Antigua i Barbuda","Arabia Saudyjska","Argentyna","Armenia","Australia","Austria","Azerbejdżan",
+"Bahamy","Bahrajn","Bangladesz","Barbados","Belgia","Belize","Benin","Bhutan","Białoruś","Boliwia","Bośnia i Hercegowina","Botswana","Brazylia","Brunei","Bułgaria","Burkina Faso","Burundi",
+"Chile","Chiny","Chorwacja","Cypr","Czad","Czarnogóra","Czechy","Dania","Demokratyczna Republika Konga","Dominika","Dominikana","Dżibuti",
+"Egipt","Ekwador","Erytrea","Estonia","Eswatini","Etiopia","Fidżi","Filipiny","Finlandia","Francja",
+"Gabon","Gambia","Ghana","Grecja","Grenada","Gruzja","Gujana","Gwatemala","Gwinea","Gwinea Bissau","Gwinea Równikowa",
+"Haiti","Hiszpania","Holandia","Honduras","Indie","Indonezja","Irak","Iran","Irlandia","Islandia","Izrael",
+"Jamajka","Japonia","Jemen","Jordania","Kambodża","Kamerun","Kanada","Katar","Kazachstan","Kenia","Kirgistan","Kiribati","Kolumbia","Komory","Kongo","Korea Południowa","Korea Północna","Kosowo","Kostaryka","Kuba","Kuwejt",
+"Laos","Lesotho","Liban","Liberia","Libia","Liechtenstein","Litwa","Luksemburg","Łotwa",
+"Macedonia Północna","Madagaskar","Malawi","Malediwy","Malezja","Mali","Malta","Maroko","Mauretania","Mauritius","Meksyk","Mikronezja","Mjanma","Mołdawia","Monako","Mongolia","Mozambik",
+"Namibia","Nauru","Nepal","Niemcy","Niger","Nigeria","Nikaragua","Norwegia","Nowa Zelandia","Oman",
+"Pakistan","Palau","Palestyna","Panama","Papua-Nowa Gwinea","Paragwaj","Peru","Polska","Portugalia",
+"Republika Południowej Afryki","Republika Środkowoafrykańska","Rosja","Rumunia","Rwanda",
+"Saint Kitts i Nevis","Saint Lucia","Saint Vincent i Grenadyny","Salwador","Samoa","San Marino","Senegal","Serbia","Seszele","Sierra Leone","Singapur","Słowacja","Słowenia","Somalia","Sri Lanka","Stany Zjednoczone","Sudan","Sudan Południowy","Surinam","Syria","Szwecja","Szwajcaria",
+"Tadżykistan","Tajlandia","Tajwan","Tanzania","Timor Wschodni","Togo","Tonga","Trynidad i Tobago","Tunezja","Turcja","Turkmenistan","Tuvalu",
+"Uganda","Ukraina","Urugwaj","Uzbekistan","Vanuatu","Watykan","Wenezuela","Węgry","Wielka Brytania","Wietnam","Włochy",
+"Wybrzeże Kości Słoniowej","Wyspy Marshalla","Wyspy Salomona","Zambia","Zimbabwe","Zjednoczone Emiraty Arabskie"
+].sort((a,b)=>a.localeCompare(b,"pl"));
+
+let game={
+turn:1,money:500,influence:10,
+allies:["Polska","Szwecja"],
+logs:["Rozpoczęła się wojna krajów! 🇷🇺🇸🇪🇵🇱"]
+};
+
+const $=id=>document.getElementById(id);
+
+function save(){
+try{localStorage.setItem("roadwall",JSON.stringify(game))}catch(e){}
+}
+function log(message){
+game.logs.unshift("Tura "+game.turn+": "+message);
+game.logs=game.logs.slice(0,40);
+render();
+save();
+}
+function render(){
+$("turn").textContent=game.turn;
+$("money").textContent=game.money;
+$("influence").textContent=game.influence;
+$("log").innerHTML="";
+game.logs.forEach(message=>{
+let div=document.createElement("div");
+div.className="entry";
+div.textContent=message;
+$("log").appendChild(div);
+});
+updateInfo();
+}
+function updateInfo(){
+let c=$("country").value;
+let owner=game.allies.includes(c)?"Twoja frakcja":c==="Rosja"?"Rosja (ChatGPT)":"Państwo niezależne";
+$("info").textContent=c+" — "+owner;
+}
+function fillCountries(list){
+$("country").innerHTML="";
+list.forEach(c=>{
+let option=document.createElement("option");
+option.value=c;
+option.textContent=c;
+$("country").appendChild(option);
+});
+}
+fillCountries(countries);
+$("country").value="Polska";
+$("country").onchange=updateInfo;
+
+$("search").oninput=()=>{
+let q=$("search").value.toLocaleLowerCase("pl");
+fillCountries(countries.filter(c=>c.toLocaleLowerCase("pl").includes(q)));
+updateInfo();
+};
+
+function ally(){
+let c=$("country").value;
+if(!c)return;
+if(game.allies.includes(c)){log(c+" jest już Twoim sojusznikiem.");return}
+if(c==="Rosja"){log("Rosja odrzuca propozycję sojuszu.");return}
+if(game.money<50){log("Za mało pieniędzy.");return}
+game.money-=50;
+if(Math.random()>.25){
+game.allies.push(c);
+log(c+" dołącza do Twojej frakcji! 🤝");
+}else log(c+" chce jeszcze negocjować.");
+render();save();
+}
+
+function trade(){
+if(game.money<20){log("Za mało pieniędzy na handel.");return}
+game.money+=25;
+log("Umowa handlowa przynosi 25 dodatkowych pieniędzy.");
+render();save();
+}
+
+function influence(){
+if(game.money<40){log("Za mało pieniędzy.");return}
+game.money-=40;
+game.influence+=5;
+log("Twoje wpływy rosną o 5.");
+render();save();
+}
+
+function develop(){
+if(game.money<100){log("Nie stać Cię na inwestycję.");return}
+game.money+=50;
+log("Inwestycja gospodarcza przyniosła 50 zysku.");
+render();save();
+}
+
+function eventGame(){
+let events=[
+["Festiwal międzynarodowy",2,0],
+["Nowe szlaki handlowe",0,60],
+["Trudny sezon gospodarczy",0,-30],
+["Udane rozmowy dyplomatyczne",3,0]
+];
+let e=events[Math.floor(Math.random()*events.length)];
+game.influence+=e[1];
+game.money=Math.max(0,game.money+e[2]);
+log(e[0]+". Wpływy: "+(e[1]>=0?"+":"")+e[1]+", budżet: "+(e[2]>=0?"+":"")+e[2]);
+render();save();
+}
+
+function endTurn(){
+game.turn++;
+game.money+=80;
+game.influence++;
+log("Nowa tura! Dochód +80, wpływy +1.");
+log("Rosja rozwija gospodarkę i prowadzi rozmowy dyplomatyczne.");
+render();save();
+}
+
+function resetGame(){
+if(!confirm("Rozpocząć nową grę?"))return;
+game={turn:1,money:500,influence:10,allies:["Polska","Szwecja"],logs:["Rozpoczęła się nowa gra!"]};
+render();save();
+}
+
+try{
+let saved=JSON.parse(localStorage.getItem("roadwall"));
+if(saved)game=saved;
+}catch(e){}
+render();
+</script>
+</body>
+</html>
+
